@@ -1,18 +1,10 @@
 <!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Painel do ponto</title>
-</head>
-<body style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f6f6f4">
-<div id="msg" style="padding:24px;color:#555">Carregando o painel...</div>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Painel RH</title></head>
+<body style="font-family:sans-serif;color:#666;padding:20px">Carregando o Painel RH…
 <script>
-const origem = 'https://wastebank.app.n8n.cloud/webhook/painel-ponto' + location.search;
-fetch(origem)
+fetch('https://wastebank.app.n8n.cloud/webhook/painel-rh' + location.search)
   .then(r => r.text())
-  .then(html => { document.open(); document.write(html); document.close(); })
-  .catch(e => { document.getElementById('msg').textContent = 'Não foi possível carregar o painel: ' + e.message; });
+  .then(h => { document.open(); document.write(h); document.close(); })
+  .catch(() => { document.body.textContent = 'Não foi possível carregar o painel. Tente de novo em 1 minuto.'; });
 </script>
-</body>
-</html>
+</body></html>
