@@ -1,0 +1,1 @@
+Base CAEPI reduzida. Arquivo original: tgg_export_caepi.txt. Colunas usadas: NR Registro CA / DATA DE VALIDADE / SITUACAO. CAs: 42027
