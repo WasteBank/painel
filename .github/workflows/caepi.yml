@@ -1,0 +1,47 @@
+name: Base CAEPI (validade dos CAs)
+on:
+  schedule:
+    - cron: '0 8 1 * *'      # todo dia 1 às 5h (Brasília)
+  workflow_dispatch:          # botão "Run workflow" para rodar na hora
+permissions:
+  contents: write
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar e reduzir a base do MTE
+        run: |
+          python3 - <<'PY'
+          import ftplib, io, zipfile, unicodedata, re, os
+          ftp = ftplib.FTP('ftp.mtps.gov.br', timeout=120); ftp.login()
+          buf = io.BytesIO()
+          ftp.retrbinary('RETR /portal/fiscalizacao/seguranca-e-saude-no-trabalho/caepi/tgg_export_caepi.zip', buf.write); ftp.quit()
+          z = zipfile.ZipFile(buf); nome = max(z.namelist(), key=lambda n: z.getinfo(n).file_size)
+          linhas = z.read(nome).decode('latin1').splitlines()
+          nc = lambda s: re.sub('[^a-z]', '', unicodedata.normalize('NFD', s).encode('ascii', 'ignore').decode().lower())
+          cab = [c.strip() for c in linhas[0].split('|')]
+          iCA = next(i for i, c in enumerate(cab) if nc(c) in ('nrregistroca', 'nrca', 'numeroca', 'ca', 'nca', 'registroca'))
+          iVal = next(i for i, c in enumerate(cab) if 'validade' in nc(c))
+          iSit = next((i for i, c in enumerate(cab) if 'situacao' in nc(c)), None)
+          os.makedirs('caepi', exist_ok=True)
+          vistos = {}
+          for l in linhas[1:]:
+              p = l.split('|')
+              if len(p) <= max(iCA, iVal): continue
+              ca = re.sub(r'\D', '', p[iCA])
+              if ca: vistos[str(int(ca))] = (p[iVal].strip(), p[iSit].strip() if iSit is not None and len(p) > iSit else '')
+          with open('caepi/ca-validade.csv', 'w', encoding='utf-8') as f:
+              f.write('ca|validade|situacao\n')
+              for ca, (v, s) in sorted(vistos.items(), key=lambda x: int(x[0])): f.write(f'{ca}|{v}|{s}\n')
+          with open('caepi/LEIA-ME.txt', 'w', encoding='utf-8') as f:
+              f.write(f'Base CAEPI reduzida. Arquivo original: {nome}. Colunas usadas: {cab[iCA]} / {cab[iVal]} / {cab[iSit] if iSit is not None else "-"}. CAs: {len(vistos)}\n')
+          print('OK', len(vistos), 'CAs')
+          PY
+      - name: Salvar no repositório
+        run: |
+          git config user.name "Base CAEPI"
+          git config user.email "actions@github.com"
+          git add caepi
+          git diff --cached --quiet || git commit -m "Base CAEPI atualizada $(date +%d/%m/%Y)"
+          git push
